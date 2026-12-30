@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UOIS Signal",
+  "type": "object",
+  "required": [
+    "signal",
+    "source_url",
+    "captured_date",
+    "geography",
+    "industry",
+    "signal_type",
+    "processing_status",
+    "dedup_key"
+  ],
+  "properties": {
+    "signal": {
+      "type": "string",
+      "maxLength": 250
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "published_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "captured_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "geography": {
+      "type": "string"
+    },
+    "industry": {
+      "type": "string"
+    },
+    "signal_type": {
+      "enum": [
+        "Manual work",
+        "Fragmentation",
+        "Delay",
+        "Cost pressure",
+        "Quality failure",
+        "Access exclusion",
+        "Compliance burden",
+        "Visibility gap",
+        "Emerging need"
+      ]
+    },
+    "observed_pain": {
+      "type": "string",
+      "maxLength": 1800
+    },
+    "evidence_snippet": {
+      "type": "string",
+      "maxLength": 700
+    },
+    "source_reliability": {
+      "enum": [
+        "Primary / official",
+        "Independent research",
+        "Trade publication",
+        "Vendor-sponsored research",
+        "Community report",
+        "Unverified"
+      ]
+    },
+    "dedup_key": {
+      "type": "string",
+      "maxLength": 900
+    },
+    "processing_status": {
+      "enum": [
+        "New",
+        "Reviewed",
+        "Promoted to problem",
+        "Rejected",
+        "Duplicate"
+      ]
+    }
+  },
+  "additionalProperties": false
+}
