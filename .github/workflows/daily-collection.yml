@@ -1,0 +1,36 @@
+name: UOIS daily public-source collection
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 06:13 Ghana time (UTC+0); avoid the top of the hour.
+    - cron: "13 6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uois-daily-collection
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Run offline tests
+        run: python -m unittest discover -s tests -v
+      - name: Collect permitted public RSS signals
+        env:
+          AIRTABLE_PAT: ${{ secrets.AIRTABLE_PAT }}
+          AIRTABLE_BASE_ID: ${{ secrets.AIRTABLE_BASE_ID }}
+          AIRTABLE_SOURCES_TABLE_ID: ${{ secrets.AIRTABLE_SOURCES_TABLE_ID }}
+          AIRTABLE_SIGNALS_TABLE_ID: ${{ secrets.AIRTABLE_SIGNALS_TABLE_ID }}
+          AIRTABLE_RUNS_TABLE_ID: ${{ secrets.AIRTABLE_RUNS_TABLE_ID }}
+        run: python uois_collector.py
