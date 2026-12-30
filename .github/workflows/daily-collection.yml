@@ -32,6 +32,9 @@ jobs:
         run: python uois_collector.py --self-test
 
   collect:
+    # Pushes validate code only. Airtable writes require an intentional
+    # manual run or the scheduled production collection.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
