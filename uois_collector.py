@@ -21,7 +21,7 @@ class TextExtractor(HTMLParser):
     def handle_data(self, data):
         self.parts.append(data)
     def text(self):
-        return re.sub(r"\\s+", " ", html.unescape(" ".join(self.parts))).strip()
+        return re.sub(r"\s+", " ", html.unescape(" ".join(self.parts))).strip()
 
 def clean_text(value):
     parser = TextExtractor(); parser.feed(value or ""); return parser.text()
@@ -78,7 +78,7 @@ def classify_signal(text):
 
 def dedup_key(url, title):
     u = url.strip().lower().rstrip("/")
-    t = re.sub(r"\\s+", " ", title.strip().lower())
+    t = re.sub(r"\s+", " ", title.strip().lower())
     return (u + "|" + t)[:900]
 
 def is_relevant(title, summary):
@@ -136,14 +136,14 @@ def run_collection():
     run_id = max(runs, key=lambda r:r.get("createdTime",""))["id"]
     source_records = client.list_records(sources_id); existing = client.list_records(signals_id)
     seen = {str(r.get("fields",{}).get("Dedup Key","")) for r in existing}
-    scanned, errors, pending = 0, [], []
+    scanned, errors, pending, successful_feeds = 0, [], [], 0
     for source in source_records:
         fields = source.get("fields",{})
         if fields.get("Active") is not True or fields.get("Access Method") != "RSS": continue
         feed_url = str(fields.get("Feed / API URL","")).strip()
         if not feed_url.startswith(("https://","http://")): continue
         try:
-            items = parse_feed(fetch_feed(feed_url)); scanned += len(items)
+            items = parse_feed(fetch_feed(feed_url)); scanned += len(items); successful_feeds += 1
             for item in items[:50]:
                 if not is_relevant(item["title"], item["summary"]): continue
                 key = dedup_key(item["url"], item["title"])
@@ -160,7 +160,7 @@ def run_collection():
         except Exception as exc:
             errors.append(f'{fields.get("Source Name",source.get("id","Unknown source"))}: {type(exc).__name__}: {exc}')
     created = client.create_records(signals_id, pending)
-    status = "Partial" if errors else "Succeeded"
+    status = "Failed" if errors and successful_feeds == 0 else ("Partial" if errors else "Succeeded")
     client.update_record(runs_id, run_id, {"Finished Date":today,"Items Scanned":scanned,"Signals Added":created,
         "Errors":"\\n".join(errors)[:8000],"Run Status":status})
     return {"items_scanned":scanned,"signals_added":created,"source_errors":errors,"status":status}
