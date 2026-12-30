@@ -1,6 +1,8 @@
 name: UOIS daily public-source collection
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     # 06:13 Ghana time (UTC+0); avoid the top of the hour.
@@ -14,9 +16,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  collect:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -26,6 +28,20 @@ jobs:
           python-version: "3.13"
       - name: Run offline tests
         run: python -m unittest discover -s tests -v
+      - name: Run collector self-test
+        run: python uois_collector.py --self-test
+
+  collect:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
       - name: Collect permitted public RSS signals
         env:
           AIRTABLE_PAT: ${{ secrets.AIRTABLE_PAT }}
@@ -33,4 +49,9 @@ jobs:
           AIRTABLE_SOURCES_TABLE_ID: ${{ secrets.AIRTABLE_SOURCES_TABLE_ID }}
           AIRTABLE_SIGNALS_TABLE_ID: ${{ secrets.AIRTABLE_SIGNALS_TABLE_ID }}
           AIRTABLE_RUNS_TABLE_ID: ${{ secrets.AIRTABLE_RUNS_TABLE_ID }}
-        run: python uois_collector.py
+        run: |
+          if [ -n "$AIRTABLE_PAT" ]; then
+            python uois_collector.py
+          else
+            echo "Collection skipped: configure Airtable Actions secrets to enable writes."
+          fi
